@@ -1,11 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>My Online Store</title>
 
     <style>
@@ -64,7 +62,6 @@
             font-size: 13px;
         }
     </style>
-
 </head>
 
 <body>
@@ -75,102 +72,63 @@
     </header>
 
     <div class="product">
-
-        <img
-            src="https://placehold.co/300x200?text=Headphones"
-            alt="Wireless Headphones"
-        >
+        <img src="https://placehold.co/300x200?text=Headphones" alt="Wireless Headphones">
 
         <h2 id="productName">Loading product...</h2>
+        <p class="price" id="productPrice">Loading price...</p>
+        <p id="productStock">Loading stock...</p>
 
-        <p class="price" id="productPrice">
-            Loading price...
-        </p>
-
-        <p id="productStock">
-            Loading stock...
-        </p>
-
-        <button onclick="buyProduct()">
-            Buy Now
-        </button>
-
+        <button onclick="buyProduct()">Buy Now</button>
     </div>
 
     <p id="status">Connecting to Catalyst...</p>
 
     <script>
+        // Catalyst function URL (must be inside quotes)
+        const API_URL = "https://catalyst-60103352229.development.catalystserverless.in/server/getWebsiteData/execute";
 
-        // STEP 1: Add your Catalyst Function URL
-        const API_URL ="https://catalyst-60103352229.development.catalystserverless.in/server/getWebsiteData/execute";
+        function setText(id, text) {
+            document.getElementById(id).textContent = text;
+        }
 
-
-        // STEP 2: Get product information from backend
+        // Get product information from the backend
         async function loadProduct() {
-
             try {
-
-                const response = await fetch(API_URL);
+                const response = await fetch(API_URL, { cache: "no-store" });
 
                 if (!response.ok) {
                     throw new Error("Server error: " + response.status);
                 }
 
-                const result = await response.json();
+                const raw = await response.json();
 
-                if (result.success && result.products.length > 0) {
+                // Basic I/O functions wrap the reply in "output"
+                const result = typeof raw.output === "string" ? JSON.parse(raw.output) : raw;
 
-                    const product = result.products[0];
-
-                    // Update HTML using backend data
-
-                    document.getElementById("productName").innerText =
-                        product.name;
-
-                    document.getElementById("productPrice").innerText =
-                        "₹" + product.price;
-
-                    document.getElementById("productStock").innerText =
-                        "Available Stock: " + product.stock;
-
-                    document.getElementById("status").innerText =
-                        "Connected to Zoho Catalyst successfully!";
-
-                } else {
-
+                if (!result.success || !result.products || result.products.length === 0) {
                     throw new Error("No product found");
-
                 }
 
+                const product = result.products[0];
+
+                setText("productName", product.name);
+                setText("productPrice", "₹" + product.price);
+                setText("productStock", "Available Stock: " + product.stock);
+                setText("status", "Connected to Zoho Catalyst successfully!");
+
             } catch (error) {
-
                 console.error("Backend error:", error);
-
-                document.getElementById("status").innerText =
-                    "Backend connection failed. Check URL and CORS.";
-
+                setText("status", "Backend connection failed: " + error.message);
             }
-
         }
 
-
-        // STEP 3: Buy button
         function buyProduct() {
-
             alert("Product selected successfully!");
-
         }
 
-
-        // STEP 4: Load product when website opens
-        loadProduct();
-
-
-        // STEP 5: Refresh product data every 5 seconds
-        setInterval(loadProduct, 5000);
-
+        loadProduct();                    // load when the page opens
+        setInterval(loadProduct, 30000);  // refresh every 30 seconds
     </script>
 
 </body>
-
 </html>
